@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: 222 22% 8%;
+  --foreground: 213 38% 93%;
+  --card: 221 20% 12%;
+  --border: 220 24% 24%;
+  --primary: 165 82% 64%;
+  --muted: 221 17% 19%;
+  --danger: 356 82% 63%;
+  --success: 163 69% 51%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 10% 20%, rgba(22, 163, 74, 0.16), transparent 28%),
+    radial-gradient(circle at 92% 10%, rgba(14, 165, 233, 0.12), transparent 25%),
+    hsl(var(--background));
+}
+
+.bg-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
