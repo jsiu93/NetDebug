@@ -3,3 +3,4 @@ dist/
 .cache/
 src-tauri/target/
 .DS_Store
+.ace-tool/
