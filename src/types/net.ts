@@ -15,6 +15,7 @@ export type EventAction =
   | "closed"
   | "error";
 export type LogLevel = "info" | "error";
+export type ProtocolMode = "none" | "iec104";
 
 export interface PayloadInput {
   mode: DataMode;

@@ -6,7 +6,7 @@
  */
 import { create } from "zustand";
 
-import type { DataMode, NetEvent, SessionSnapshot, TransportKind } from "../types/net";
+import type { DataMode, NetEvent, ProtocolMode, SessionSnapshot, TransportKind } from "../types/net";
 
 export interface NetLog extends NetEvent {
   id: string;
@@ -22,6 +22,7 @@ interface NetStore {
   sessions: SessionSnapshot;
   logs: NetLog[];
   displayMode: DataMode;
+  protocolMode: ProtocolMode;
   activeTransport: TransportKind;
   selectedSessionId: string;
   selectedPeerId: string;
@@ -29,6 +30,7 @@ interface NetStore {
   setSessions: (snapshot: SessionSnapshot) => void;
   pushEvent: (event: NetEvent) => void;
   setDisplayMode: (mode: DataMode) => void;
+  setProtocolMode: (mode: ProtocolMode) => void;
   setActiveTarget: (
     transport: TransportKind,
     sessionId: string,
@@ -65,6 +67,7 @@ export const useNetStore = create<NetStore>((set) => ({
   sessions: initialSessions,
   logs: [],
   displayMode: "string",
+  protocolMode: "none",
   activeTransport: "tcp_client",
   selectedSessionId: "",
   selectedPeerId: "",
@@ -117,6 +120,7 @@ export const useNetStore = create<NetStore>((set) => ({
       };
     }),
   setDisplayMode: (mode) => set({ displayMode: mode }),
+  setProtocolMode: (mode) => set({ protocolMode: mode }),
   setActiveTarget: (transport, sessionId, peerId = "") =>
     set({
       activeTransport: transport,

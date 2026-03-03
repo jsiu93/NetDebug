@@ -4,13 +4,88 @@
  * [POS]: 观测域核心组件，承担运行态审计与调试回放
  * [PROTOCOL]: 变更时更新此头部，然后检查 AGENTS.md
  */
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { useVirtualizer } from "@tanstack/react-virtual";
 
+import { parseIec104 } from "../lib/iec104";
+import type { Iec104Apdu } from "../lib/iec104";
+import type { ProtocolMode } from "../types/net";
 import { useNetStore } from "../store/useNetStore";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
+
+const PROTOCOL_OPTIONS: { value: ProtocolMode; label: string }[] = [
+  { value: "none", label: "无协议" },
+  { value: "iec104", label: "IEC104" }
+];
+
+/** 单条 APDU 解析结果渲染 */
+function ApduBlock({ apdu }: { apdu: Iec104Apdu }) {
+  return (
+    <div className="mb-1.5 last:mb-0">
+      <div className="flex items-center gap-2">
+        <span className="rounded bg-primary/20 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+          {apdu.frameType}帧
+        </span>
+        <span className="text-[11px] text-foreground/55">长度 {apdu.length}</span>
+        {apdu.uType ? (
+          <span className="text-[11px] font-medium text-warning">{apdu.uType}</span>
+        ) : null}
+        {apdu.ssn !== undefined ? (
+          <span className="text-[11px] text-foreground/55">SSN={apdu.ssn}</span>
+        ) : null}
+        {apdu.rsn !== undefined ? (
+          <span className="text-[11px] text-foreground/55">RSN={apdu.rsn}</span>
+        ) : null}
+      </div>
+      {apdu.asdu ? (
+        <div className="mt-1 ml-3 space-y-0.5 text-[11px] text-foreground/65">
+          <div>类型: <span className="text-foreground/80">{apdu.asdu.typeName}</span></div>
+          <div>
+            传输原因: <span className="text-foreground/80">{apdu.asdu.cotName}</span>
+            {apdu.asdu.test ? <span className="ml-1 text-warning">[测试]</span> : null}
+            {apdu.asdu.pn ? <span className="ml-1 text-danger">[否定]</span> : null}
+          </div>
+          <div>
+            SQ={apdu.asdu.sq ? 1 : 0} 对象数={apdu.asdu.objCount}
+            {" "}源发站={apdu.asdu.originatorAddr} 公共地址={apdu.asdu.commonAddr}
+          </div>
+          {apdu.asdu.ioaList.length > 0 ? (
+            <div>IOA: {apdu.asdu.ioaList.join(", ")}</div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/** 可折叠协议解析面板 */
+function Iec104Panel({ hex }: { hex: string }) {
+  const [open, setOpen] = useState(false);
+  const result = useMemo(() => (open ? parseIec104(hex) : null), [hex, open]);
+
+  return (
+    <div className="mt-1">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="text-[11px] text-primary/70 hover:text-primary transition-colors"
+      >
+        {open ? "▼" : "▶"} IEC104 解析
+      </button>
+      {open && result ? (
+        <div className="mt-1 rounded-md bg-black/25 p-2">
+          {result.ok ? (
+            result.apdus.map((apdu, i) => <ApduBlock key={i} apdu={apdu} />)
+          ) : (
+            <span className="text-[11px] text-foreground/40">非 IEC104 报文 — {result.error}</span>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 function formatTs(timestamp: number): string {
   const date = new Date(timestamp);
@@ -21,6 +96,8 @@ export function LogView() {
   const logs = useNetStore((state) => state.logs);
   const mode = useNetStore((state) => state.displayMode);
   const clearLogs = useNetStore((state) => state.clearLogs);
+  const protocolMode = useNetStore((state) => state.protocolMode);
+  const setProtocolMode = useNetStore((state) => state.setProtocolMode);
 
   const parentRef = useRef<HTMLDivElement>(null);
   const virtualizer = useVirtualizer({
@@ -47,9 +124,20 @@ export function LogView() {
             共 {summary.total} 条，错误 {summary.errors} 条
           </p>
         </div>
-        <Button variant="outline" onClick={clearLogs}>
-          清空日志
-        </Button>
+        <div className="flex items-center gap-2">
+          <select
+            value={protocolMode}
+            onChange={(e) => setProtocolMode(e.target.value as ProtocolMode)}
+            className="rounded-lg border border-border bg-background/50 px-2 py-1 text-xs text-foreground/80 outline-none"
+          >
+            {PROTOCOL_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+          <Button variant="outline" onClick={clearLogs}>
+            清空日志
+          </Button>
+        </div>
       </div>
 
       <div
@@ -96,6 +184,9 @@ export function LogView() {
                   <pre className="mt-1 overflow-x-auto rounded-md bg-black/35 p-2 text-xs text-foreground/80">
                     {frameText}
                   </pre>
+                ) : null}
+                {protocolMode === "iec104" && log.frame?.hex ? (
+                  <Iec104Panel hex={log.frame.hex} />
                 ) : null}
               </div>
             );

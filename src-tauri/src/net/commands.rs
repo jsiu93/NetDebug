@@ -116,6 +116,7 @@ pub async fn send_udp(
 ) -> CommandResult<()> {
     let peer_id = request.peer_id.clone();
     udp_peer::send_udp_data(
+        &app,
         state.inner().clone(),
         &request.peer_id,
         &request.target_host,

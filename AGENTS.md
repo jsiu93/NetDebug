@@ -7,6 +7,7 @@ src-tauri/ - 后端命令层与异步网络运行时 (3子目录: src, capabilit
 </directory>
 
 <config>
+README.md - 项目使用说明与本地调试入口
 package.json - 前端依赖与脚本入口
 vite.config.ts - 前端开发与构建配置
 tailwind.config.ts - 设计令牌与主题配置

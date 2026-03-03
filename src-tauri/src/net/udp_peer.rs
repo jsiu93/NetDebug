@@ -76,6 +76,7 @@ pub async fn create_peer(
 }
 
 pub async fn send_udp_data(
+    app: &AppHandle,
     state: Arc<NetworkState>,
     peer_id: &str,
     target_host: &str,
@@ -96,6 +97,18 @@ pub async fn send_udp_data(
         .send_to(&bytes, &target)
         .await
         .with_context(|| format!("UDP 发送失败: {target}"))?;
+
+    emit(
+        app,
+        NetEvent::info(
+            TransportKind::Udp,
+            peer_id.to_string(),
+            EventAction::Sent,
+            "发送UDP数据",
+        )
+        .with_peer(target)
+        .with_frame(frame_from_bytes(&bytes)),
+    );
 
     Ok(())
 }
