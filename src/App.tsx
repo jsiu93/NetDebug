@@ -75,8 +75,8 @@ export default function App() {
   }, [pushEvent]);
 
   return (
-    <main className="relative min-h-screen bg-grid px-4 py-4 text-foreground md:px-6 md:py-6">
-      <div className="mx-auto max-w-[1480px] space-y-4">
+    <main className="relative h-screen overflow-hidden bg-grid px-4 py-4 text-foreground md:px-6 md:py-6">
+      <div className="mx-auto flex h-full max-w-[1480px] flex-col gap-4">
         <Card className="grid gap-3 p-4 md:grid-cols-5">
           <StatusCell label="总会话" value={String(status.total)} />
           <StatusCell label="TCP Client" value={String(status.tcpClients)} />
@@ -93,9 +93,11 @@ export default function App() {
           </div>
         </Card>
 
-        <div className="grid gap-4 xl:grid-cols-[400px_1fr]">
-          <ConnectionPanel onRefresh={refreshSnapshot} />
-          <section className="grid min-h-[760px] gap-4 grid-rows-[1fr_auto]">
+        <div className="grid min-h-0 flex-1 gap-4 overflow-auto xl:grid-cols-[400px_minmax(0,1fr)] xl:overflow-hidden">
+          <div className="min-h-0 xl:overflow-auto">
+            <ConnectionPanel onRefresh={refreshSnapshot} />
+          </div>
+          <section className="grid min-h-0 gap-4 grid-rows-[minmax(0,1fr)_auto]">
             <LogView />
             <InputArea />
           </section>

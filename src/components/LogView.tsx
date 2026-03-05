@@ -60,6 +60,24 @@ function levelClass(level: LogLevel): string {
   return level === "error" ? "text-danger" : "text-success";
 }
 
+function formatQualityFlags(raw: number): string {
+  const flags: string[] = [];
+  if (raw & 0x01) flags.push("OV");
+  if (raw & 0x10) flags.push("BL");
+  if (raw & 0x20) flags.push("SB");
+  if (raw & 0x40) flags.push("NT");
+  if (raw & 0x80) flags.push("IV");
+  return flags.length > 0 ? flags.join("|") : "OK";
+}
+
+function formatBcrFlags(raw: number): string {
+  const flags: string[] = [];
+  if (raw & 0x20) flags.push("CY");
+  if (raw & 0x40) flags.push("CA");
+  if (raw & 0x80) flags.push("IV");
+  return flags.length > 0 ? flags.join("|") : "OK";
+}
+
 /** 单条 APDU 解析结果渲染 */
 function ApduBlock({ apdu }: { apdu: Iec104Apdu }) {
   return (
@@ -88,6 +106,39 @@ function ApduBlock({ apdu }: { apdu: Iec104Apdu }) {
             {apdu.asdu.commonAddr}
           </div>
           {apdu.asdu.ioaList.length > 0 ? <div>IOA: {apdu.asdu.ioaList.join(", ")}</div> : null}
+          {apdu.asdu.measuredValues && apdu.asdu.measuredValues.length > 0 ? (
+            <div className="mt-1 rounded border border-border/70 bg-black/20 p-2">
+              <div className="mb-1 text-[11px] text-foreground/55">
+                测量值({apdu.asdu.measuredValues.length}):
+              </div>
+              <div className="max-h-48 overflow-auto space-y-0.5">
+                {apdu.asdu.measuredValues.map((item) => (
+                  <div key={item.ioa} className="text-[11px] text-foreground/75">
+                    IOA={item.ioa} 值={item.value.toFixed(6)}
+                    {item.rawValue !== undefined ? ` (raw=${item.rawValue})` : ""}
+                    {" "}QDS={formatQualityFlags(item.quality.raw)}
+                    {item.timeTag ? ` 时标=${item.timeTag.text}${item.timeTag.invalid ? " [IV]" : ""}` : ""}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          {apdu.asdu.integratedTotals && apdu.asdu.integratedTotals.length > 0 ? (
+            <div className="mt-1 rounded border border-border/70 bg-black/20 p-2">
+              <div className="mb-1 text-[11px] text-foreground/55">
+                累计量({apdu.asdu.integratedTotals.length}):
+              </div>
+              <div className="max-h-48 overflow-auto space-y-0.5">
+                {apdu.asdu.integratedTotals.map((item, index) => (
+                  <div key={`${item.ioa}-${index}`} className="text-[11px] text-foreground/75">
+                    IOA={item.ioa} 值={item.bcr.value} SQ={item.bcr.sequenceNumber}
+                    {" "}BCR={formatBcrFlags(item.bcr.rawFlags)}
+                    {item.timeTag ? ` 时标=${item.timeTag.text}${item.timeTag.invalid ? " [IV]" : ""}` : ""}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -292,7 +343,7 @@ export function LogView() {
 
         <div
           ref={parentRef}
-          className="relative h-full overflow-auto rounded-xl border border-border bg-background/50"
+          className="relative min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-background/50"
         >
           <div style={{ height: `${totalSize}px`, position: "relative" }}>
             {items.map((item) => {
